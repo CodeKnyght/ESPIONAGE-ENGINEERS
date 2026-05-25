@@ -1,0 +1,1118 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Espionage Engineers — Block Coder</title>
+<link href="https://fonts.googleapis.com/css2?family=Space+Mono:wght@400;700&family=Nunito:wght@400;600;700;800;900&display=swap" rel="stylesheet">
+<style>
+:root {
+  --bg:        #0d0f1a;
+  --panel:     #131624;
+  --panel2:    #1a1e30;
+  --border:    #2a2f4a;
+  --red:       #e63950;
+  --green:     #3dd68c;
+  --blue:      #4d9fff;
+  --yellow:    #f5c842;
+  --purple:    #a78bfa;
+  --orange:    #fb923c;
+  --cyan:      #67e8f9;
+  --text:      #e8eaf6;
+  --muted:     #6b7280;
+  --code-bg:   #0a0c14;
+  --code-text: #cdd6f4;
+  --code-kw:   #cba6f7;
+  --code-fn:   #89b4fa;
+  --code-str:  #a6e3a1;
+  --code-num:  #fab387;
+  --code-cm:   #585b70;
+  --radius:    10px;
+}
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body {
+  font-family: 'Nunito', sans-serif;
+  background: var(--bg);
+  color: var(--text);
+  height: 100vh;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  user-select: none;
+}
+header {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 18px;
+  background: var(--panel);
+  border-bottom: 1px solid var(--border);
+  flex-shrink: 0;
+  flex-wrap: wrap;
+}
+.logo {
+  font-family: 'Space Mono', monospace;
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--red);
+  letter-spacing: 0.05em;
+  white-space: nowrap;
+}
+.logo span { color: var(--muted); }
+header .spacer { flex: 1; }
+.btn {
+  padding: 6px 14px;
+  border-radius: 6px;
+  border: none;
+  font-family: 'Nunito', sans-serif;
+  font-size: 13px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: all 0.15s;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  white-space: nowrap;
+}
+.btn-ghost { background: transparent; color: var(--muted); border: 1px solid var(--border); }
+.btn-ghost:hover { color: var(--text); border-color: var(--muted); }
+.btn-primary { background: var(--red); color: white; }
+.btn-primary:hover { background: #ff4d63; transform: translateY(-1px); }
+.btn-green { background: var(--green); color: #0a0c14; }
+.btn-green:hover { background: #4eeaa0; transform: translateY(-1px); }
+.main { display: flex; flex: 1; overflow: hidden; min-height: 0; }
+
+/* PALETTE */
+.palette {
+  width: 215px;
+  flex-shrink: 0;
+  background: var(--panel);
+  border-right: 1px solid var(--border);
+  overflow-y: auto;
+  padding: 10px 8px;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.palette::-webkit-scrollbar { width: 4px; }
+.palette::-webkit-scrollbar-thumb { background: var(--border); border-radius: 2px; }
+.cat-label {
+  font-family: 'Space Mono', monospace;
+  font-size: 9px;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  color: var(--muted);
+  padding: 10px 6px 4px;
+  text-transform: uppercase;
+}
+.palette-block {
+  border-radius: 8px;
+  padding: 7px 10px;
+  font-size: 12px;
+  font-weight: 700;
+  cursor: grab;
+  transition: transform 0.1s, box-shadow 0.1s;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  border: none;
+  color: #0a0c14;
+}
+.palette-block:hover { transform: translateX(4px); box-shadow: 2px 2px 8px rgba(0,0,0,0.4); }
+.palette-block .block-icon { font-size: 14px; flex-shrink: 0; }
+.palette-block .block-text { font-family: 'Space Mono', monospace; font-size: 10px; line-height: 1.3; }
+
+/* CANVAS */
+.canvas-wrap { flex: 1; display: flex; flex-direction: column; min-width: 0; background: var(--bg); }
+.canvas-header {
+  display: flex; align-items: center; gap: 10px;
+  padding: 8px 14px; border-bottom: 1px solid var(--border);
+  background: var(--panel2); flex-shrink: 0;
+}
+.canvas-header-title { font-family: 'Space Mono', monospace; font-size: 11px; color: var(--muted); font-weight: 700; }
+.canvas {
+  flex: 1; overflow-y: auto; padding: 14px 16px;
+  display: flex; flex-direction: column; gap: 0;
+  min-height: 0;
+}
+.canvas::-webkit-scrollbar { width: 4px; }
+.canvas::-webkit-scrollbar-thumb { background: var(--border); border-radius: 2px; }
+.canvas-empty {
+  display: flex; flex-direction: column; align-items: center;
+  justify-content: center; flex: 1; gap: 12px; color: var(--muted);
+  pointer-events: none; padding: 40px; text-align: center; min-height: 200px;
+}
+.canvas-empty .big-icon { font-size: 48px; opacity: 0.25; }
+.canvas-empty p { font-size: 13px; line-height: 1.6; }
+.canvas-block {
+  border-radius: 8px; padding: 7px 10px 7px 12px;
+  font-size: 12px; font-weight: 700;
+  display: flex; align-items: center; gap: 8px;
+  color: #0a0c14; margin-bottom: 2px;
+  cursor: grab; transition: box-shadow 0.1s;
+  position: relative;
+}
+.canvas-block:hover { box-shadow: 0 2px 12px rgba(0,0,0,0.4); }
+.canvas-block:active { cursor: grabbing; }
+.canvas-block.indent-1 { margin-left: 26px; }
+.canvas-block.indent-2 { margin-left: 52px; }
+.canvas-block .block-icon { font-size: 14px; flex-shrink: 0; }
+.canvas-block .block-label { font-family: 'Space Mono', monospace; font-size: 10px; flex: 1; line-height: 1.4; }
+.canvas-block .block-actions { display: flex; gap: 3px; opacity: 0; transition: opacity 0.15s; flex-shrink: 0; }
+.canvas-block:hover .block-actions { opacity: 1; }
+.block-action-btn {
+  background: rgba(0,0,0,0.3); border: none; color: rgba(255,255,255,0.8);
+  width: 22px; height: 22px; border-radius: 4px; cursor: pointer;
+  font-size: 12px; display: flex; align-items: center; justify-content: center;
+  transition: background 0.1s;
+}
+.block-action-btn:hover { background: rgba(0,0,0,0.6); color: white; }
+.block-input {
+  background: rgba(0,0,0,0.2); border: 1px solid rgba(255,255,255,0.25);
+  border-radius: 4px; color: #0a0c14; font-family: 'Space Mono', monospace;
+  font-size: 10px; font-weight: 700; padding: 2px 5px; outline: none;
+}
+.block-input:focus { border-color: rgba(255,255,255,0.5); background: rgba(0,0,0,0.3); }
+.block-select {
+  background: rgba(0,0,0,0.2); border: 1px solid rgba(255,255,255,0.25);
+  border-radius: 4px; color: #0a0c14; font-family: 'Space Mono', monospace;
+  font-size: 10px; font-weight: 700; padding: 2px 3px; outline: none; cursor: pointer;
+}
+.drop-zone { height: 5px; border-radius: 3px; margin: 1px 0; background: transparent; transition: all 0.15s; }
+.drop-zone.over { height: 22px; background: var(--blue); opacity: 0.35; border-radius: 6px; }
+
+/* CODE PANEL */
+.code-panel {
+  width: 310px; flex-shrink: 0; background: var(--code-bg);
+  border-left: 1px solid var(--border); display: flex; flex-direction: column;
+}
+.code-panel-header {
+  display: flex; align-items: center; justify-content: space-between;
+  padding: 8px 14px; border-bottom: 1px solid var(--border);
+  background: var(--panel); flex-shrink: 0;
+}
+.code-panel-title { font-family: 'Space Mono', monospace; font-size: 11px; color: var(--muted); font-weight: 700; }
+.code-output {
+  flex: 1; overflow-y: auto; padding: 14px 16px;
+  font-family: 'Space Mono', monospace; font-size: 11.5px;
+  line-height: 1.75; color: var(--code-text); white-space: pre;
+  tab-size: 2;
+}
+.code-output::-webkit-scrollbar { width: 4px; }
+.code-output::-webkit-scrollbar-thumb { background: var(--border); border-radius: 2px; }
+.c-kw  { color: #cba6f7; }
+.c-fn  { color: #89b4fa; }
+.c-str { color: #a6e3a1; }
+.c-num { color: #fab387; }
+.c-cm  { color: #585b70; }
+.c-pp  { color: #f38ba8; }
+
+/* DRAG GHOST */
+.drag-ghost {
+  position: fixed; pointer-events: none; z-index: 9998;
+  opacity: 0.88; border-radius: 8px; padding: 7px 12px;
+  font-family: 'Space Mono', monospace; font-size: 10px; font-weight: 700;
+  color: #0a0c14; transform: rotate(2deg);
+  box-shadow: 0 8px 28px rgba(0,0,0,0.6); display: none;
+}
+
+/* TOAST */
+.toast {
+  position: fixed; bottom: 20px; left: 50%;
+  transform: translateX(-50%) translateY(70px);
+  background: var(--green); color: #0a0c14;
+  padding: 10px 22px; border-radius: 8px;
+  font-weight: 800; font-size: 13px;
+  transition: transform 0.3s cubic-bezier(.34,1.56,.64,1);
+  z-index: 9999; pointer-events: none;
+}
+.toast.show { transform: translateX(-50%) translateY(0); }
+
+/* MODAL */
+.modal-overlay {
+  display: none; position: fixed; inset: 0;
+  background: rgba(0,0,0,0.72); z-index: 1000;
+  align-items: center; justify-content: center;
+}
+.modal-overlay.open { display: flex; }
+.modal {
+  background: var(--panel); border: 1px solid var(--border);
+  border-radius: 14px; padding: 26px; width: 440px; max-width: 92vw;
+}
+.modal h3 { font-size: 17px; color: var(--text); margin-bottom: 10px; }
+.modal p { font-size: 13px; color: var(--muted); margin-bottom: 16px; line-height: 1.6; }
+.share-input {
+  width: 100%; background: var(--code-bg); border: 1px solid var(--border);
+  border-radius: 7px; color: var(--code-text); font-family: 'Space Mono', monospace;
+  font-size: 11px; padding: 10px 12px; margin-bottom: 14px; outline: none; cursor: text;
+}
+.modal-actions { display: flex; gap: 8px; justify-content: flex-end; }
+
+/* RESPONSIVE */
+@media (max-width: 800px) {
+  .code-panel { width: 240px; }
+  .palette { width: 170px; }
+}
+@media (max-width: 580px) {
+  .code-panel { display: none; }
+  .palette { width: 150px; }
+  .logo { font-size: 11px; }
+}
+</style>
+</head>
+<body>
+
+<header>
+  <div class="logo">🕵️ ESPIONAGE <span>ENGINEERS</span> — BLOCK CODER</div>
+  <div class="spacer"></div>
+  <button class="btn btn-ghost" onclick="clearCanvas()">🗑 Clear</button>
+  <button class="btn btn-ghost" onclick="loadExample('tripwire')">💡 Tripwire Example</button>
+  <button class="btn btn-ghost" onclick="loadExample('lockbox')">🔒 Lock Box Example</button>
+  <button class="btn btn-green" onclick="copyCode()">📋 Copy C++</button>
+  <button class="btn btn-primary" onclick="openShare()">🔗 Share</button>
+</header>
+
+<div class="main">
+  <div class="palette" id="palette"></div>
+
+  <div class="canvas-wrap">
+    <div class="canvas-header">
+      <span class="canvas-header-title">⬡ PROGRAM BLOCKS</span>
+      <span style="font-size:11px;color:var(--muted);margin-left:auto">← drag blocks from the left to build your program</span>
+    </div>
+    <div class="canvas" id="canvas">
+      <div class="canvas-empty" id="canvas-empty">
+        <div class="big-icon">🧩</div>
+        <p>Drag blocks from the left panel<br>to build your program here.</p>
+        <p style="font-size:11px;opacity:0.55;margin-top:4px">The C++ code appears on the right →</p>
+        <p style="font-size:11px;opacity:0.55;">Try the example buttons above ↑</p>
+      </div>
+    </div>
+  </div>
+
+  <div class="code-panel">
+    <div class="code-panel-header">
+      <span class="code-panel-title">⬡ GENERATED C++</span>
+      <span style="font-size:10px;color:var(--muted)">updates live</span>
+    </div>
+    <div class="code-output" id="code-output"><span class="c-cm">// drag blocks to generate code</span></div>
+  </div>
+</div>
+
+<div class="drag-ghost" id="drag-ghost"></div>
+<div class="toast" id="toast"></div>
+
+<div class="modal-overlay" id="modal">
+  <div class="modal">
+    <h3>🔗 Share your program</h3>
+    <p>Copy this link. Anyone who opens it will see your exact blocks loaded and ready to run.</p>
+    <input class="share-input" id="share-url" readonly onclick="this.select()">
+    <div class="modal-actions">
+      <button class="btn btn-ghost" onclick="closeModal()">Close</button>
+      <button class="btn btn-primary" onclick="copyShareUrl()">Copy Link</button>
+    </div>
+  </div>
+</div>
+
+<script>
+// ═══════════════════════════════════════════════════════════
+//  BLOCK DEFINITIONS
+// ═══════════════════════════════════════════════════════════
+
+const CATEGORIES = [
+  {
+    label: "SETUP",
+    color: "#e05a6e",
+    blocks: [
+      {
+        id: "include_servo", icon: "📦",
+        label: "#include Servo library",
+        params: [],
+        code: () => `#include <Servo.h>`,
+        comment: "loads the Servo library — put this at the very top",
+        topLevel: true, indent: 0
+      },
+      {
+        id: "servo_declare", icon: "🔩",
+        label: "Servo called [name]",
+        params: [{ key:"name", type:"text", default:"myServo", width:70 }],
+        code: p => `Servo ${p.name};`,
+        comment: "creates a Servo object — put this near the top too",
+        topLevel: true, indent: 0
+      },
+      {
+        id: "pin_output", icon: "⚡",
+        label: "set pin [pin] → OUTPUT",
+        params: [{ key:"pin", type:"text", default:"13", width:32 }],
+        code: p => `  pinMode(${p.pin}, OUTPUT);`,
+        comment: "this pin sends signals (LED, buzzer)",
+        indent: 1
+      },
+      {
+        id: "pin_input", icon: "👂",
+        label: "set pin [pin] → INPUT (button)",
+        params: [{ key:"pin", type:"text", default:"2", width:32 }],
+        code: p => `  pinMode(${p.pin}, INPUT_PULLUP);`,
+        comment: "this pin listens (button) — LOW = pressed",
+        indent: 1
+      },
+      {
+        id: "serial_begin", icon: "💬",
+        label: "start Serial Monitor",
+        params: [],
+        code: () => `  Serial.begin(9600);`,
+        comment: "open connection to laptop screen",
+        indent: 1
+      },
+      {
+        id: "servo_attach", icon: "🔌",
+        label: "attach [name] to pin [pin]",
+        params: [
+          { key:"name", type:"text", default:"myServo", width:60 },
+          { key:"pin",  type:"text", default:"6",       width:28 }
+        ],
+        code: p => `  ${p.name}.attach(${p.pin});`,
+        comment: "connect servo object to its pin",
+        indent: 1
+      },
+    ]
+  },
+  {
+    label: "OUTPUTS",
+    color: "#3bba7c",
+    blocks: [
+      {
+        id: "digital_high", icon: "💡",
+        label: "turn pin [pin] ON  (HIGH)",
+        params: [{ key:"pin", type:"text", default:"13", width:32 }],
+        code: p => `  digitalWrite(${p.pin}, HIGH);`,
+        comment: "send 5V — turns LED on",
+        indent: 1
+      },
+      {
+        id: "digital_low", icon: "🌑",
+        label: "turn pin [pin] OFF  (LOW)",
+        params: [{ key:"pin", type:"text", default:"13", width:32 }],
+        code: p => `  digitalWrite(${p.pin}, LOW);`,
+        comment: "send 0V — turns LED off",
+        indent: 1
+      },
+      {
+        id: "tone_play", icon: "🔊",
+        label: "beep pin [pin]  [hz] Hz  [ms] ms",
+        params: [
+          { key:"pin", type:"text", default:"8",    width:28 },
+          { key:"hz",  type:"text", default:"1000", width:44 },
+          { key:"ms",  type:"text", default:"300",  width:40 }
+        ],
+        code: p => `  tone(${p.pin}, ${p.hz}, ${p.ms});`,
+        comment: "make the buzzer beep",
+        indent: 1
+      },
+      {
+        id: "tone_stop", icon: "🔇",
+        label: "stop buzzer on pin [pin]",
+        params: [{ key:"pin", type:"text", default:"8", width:28 }],
+        code: p => `  noTone(${p.pin});`,
+        comment: "silence the buzzer",
+        indent: 1
+      },
+      {
+        id: "servo_write", icon: "⚙️",
+        label: "move [name] to [deg]°",
+        params: [
+          { key:"name", type:"text", default:"myServo", width:60 },
+          { key:"deg",  type:"text", default:"90",      width:32 }
+        ],
+        code: p => `  ${p.name}.write(${p.deg});`,
+        comment: "rotate servo to angle (0 = locked, 90 = open)",
+        indent: 1
+      },
+      {
+        id: "serial_print", icon: "🖨️",
+        label: "print \"[text]\" to monitor",
+        params: [{ key:"text", type:"text", default:"Hello!", width:90 }],
+        code: p => `  Serial.println("${p.text}");`,
+        comment: "show a message on the laptop screen",
+        indent: 1
+      },
+      {
+        id: "serial_val", icon: "📈",
+        label: "print sensor value to monitor",
+        params: [],
+        code: () => `  Serial.println(reading);`,
+        comment: "print the last sensor reading — put after 'read sensor'",
+        indent: 1
+      },
+    ]
+  },
+  {
+    label: "INPUTS",
+    color: "#4d9fff",
+    blocks: [
+      {
+        id: "analog_read", icon: "📊",
+        label: "read sensor on pin [pin]",
+        params: [{ key:"pin", type:"text", default:"A0", width:36 }],
+        code: p => `  int reading = analogRead(${p.pin});`,
+        comment: "returns 0 (dark/low) to 1023 (bright/high)",
+        indent: 1
+      },
+      {
+        id: "button_read", icon: "🔘",
+        label: "read button on pin [pin]",
+        params: [{ key:"pin", type:"text", default:"2", width:30 }],
+        code: p => `  int btn = digitalRead(${p.pin});`,
+        comment: "LOW = pressed, HIGH = not pressed",
+        indent: 1
+      },
+    ]
+  },
+  {
+    label: "CONTROL",
+    color: "#e8c444",
+    blocks: [
+      {
+        id: "if_button", icon: "❓",
+        label: "IF button on pin [pin] is pressed:",
+        params: [{ key:"pin", type:"text", default:"2", width:28 }],
+        code: p => `  if (digitalRead(${p.pin}) == LOW) {`,
+        comment: "runs when button is held down",
+        indent: 1
+      },
+      {
+        id: "if_dark", icon: "🌙",
+        label: "IF sensor [pin] is below [val]:  (dark/blocked)",
+        params: [
+          { key:"pin", type:"text", default:"A0",  width:36 },
+          { key:"val", type:"text", default:"400", width:38 }
+        ],
+        code: p => `  if (analogRead(${p.pin}) < ${p.val}) {`,
+        comment: "runs when it gets dark — e.g. beam is broken",
+        indent: 1
+      },
+      {
+        id: "if_bright", icon: "☀️",
+        label: "IF sensor [pin] is above [val]:  (bright/open)",
+        params: [
+          { key:"pin", type:"text", default:"A0",  width:36 },
+          { key:"val", type:"text", default:"600", width:38 }
+        ],
+        code: p => `  if (analogRead(${p.pin}) > ${p.val}) {`,
+        comment: "runs when it's bright — e.g. beam is intact",
+        indent: 1
+      },
+      {
+        id: "else_block", icon: "↩️",
+        label: "OTHERWISE:  (else)",
+        params: [],
+        code: () => `  } else {`,
+        comment: "runs when the IF above was false",
+        indent: 1
+      },
+      {
+        id: "end_if", icon: "⬛",
+        label: "END IF",
+        params: [],
+        code: () => `  }`,
+        comment: "close the if / else block",
+        indent: 1
+      },
+    ]
+  },
+  {
+    label: "TIME",
+    color: "#fb923c",
+    blocks: [
+      {
+        id: "delay_ms", icon: "⏱",
+        label: "wait [ms] milliseconds",
+        params: [{ key:"ms", type:"text", default:"1000", width:48 }],
+        code: p => `  delay(${p.ms});`,
+        comment: "pause everything.  1000ms = 1 second",
+        indent: 1
+      },
+      {
+        id: "delay_sec", icon: "⏳",
+        label: "wait [sec] seconds",
+        params: [{ key:"sec", type:"text", default:"2", width:36 }],
+        code: p => `  delay(${parseInt(p.sec)||1} * 1000);`,
+        comment: "pause in whole seconds",
+        indent: 1
+      },
+      {
+        id: "millis_now", icon: "🕐",
+        label: "record current time as [name]",
+        params: [{ key:"name", type:"text", default:"now", width:50 }],
+        code: p => `  long ${p.name} = millis();`,
+        comment: "save the clock reading — use with 'time since'",
+        indent: 1
+      },
+    ]
+  },
+  {
+    label: "STRUCTURE",
+    color: "#9b8cc4",
+    blocks: [
+      {
+        id: "setup_open", icon: "🔧",
+        label: "void setup()  {  — START SETUP",
+        params: [],
+        code: () => `void setup() {`,
+        comment: "runs ONCE when Arduino powers on",
+        topLevel: true, indent: 0
+      },
+      {
+        id: "loop_open", icon: "🔁",
+        label: "void loop()  {  — START LOOP",
+        params: [],
+        code: () => `\nvoid loop() {`,
+        comment: "runs OVER AND OVER forever",
+        topLevel: true, indent: 0
+      },
+      {
+        id: "close_brace", icon: "✔️",
+        label: "}  — END block",
+        params: [],
+        code: () => `}`,
+        comment: "closes setup() or loop()",
+        topLevel: true, indent: 0
+      },
+      {
+        id: "blank_comment", icon: "📝",
+        label: "// comment: [text]",
+        params: [{ key:"text", type:"text", default:"my note here", width:130 }],
+        code: p => `  // ${p.text}`,
+        comment: "add a note — Arduino ignores these",
+        indent: 1
+      },
+    ]
+  },
+  {
+    label: "VARIABLES",
+    color: "#e07b39",
+    blocks: [
+      {
+        id: "var_int", icon: "🔢",
+        label: "int [name] = [val]",
+        params: [
+          { key:"name", type:"text", default:"myNumber", width:80 },
+          { key:"val",  type:"text", default:"0",        width:36 }
+        ],
+        code: p => `  int ${p.name} = ${p.val};`,
+        comment: "whole number variable (e.g. pin readings, counts)",
+        indent: 1
+      },
+      {
+        id: "var_int_global", icon: "🌐",
+        label: "int [name] = [val]  (global)",
+        params: [
+          { key:"name", type:"text", default:"counter", width:80 },
+          { key:"val",  type:"text", default:"0",       width:36 }
+        ],
+        code: p => `int ${p.name} = ${p.val};`,
+        comment: "global variable — lives outside setup/loop, remembers its value forever",
+        topLevel: true, indent: 0
+      },
+      {
+        id: "var_bool", icon: "☑️",
+        label: "bool [name] = [val]",
+        params: [
+          { key:"name", type:"text", default:"alarmFired", width:90 },
+          { key:"val",  type:"select", default:"false", options:["true","false"], width:50 }
+        ],
+        code: p => `  bool ${p.name} = ${p.val};`,
+        comment: "true/false variable — good for on/off flags",
+        indent: 1
+      },
+      {
+        id: "var_bool_global", icon: "🌐",
+        label: "bool [name] = [val]  (global)",
+        params: [
+          { key:"name", type:"text", default:"alarmFired", width:90 },
+          { key:"val",  type:"select", default:"false", options:["true","false"], width:50 }
+        ],
+        code: p => `bool ${p.name} = ${p.val};`,
+        comment: "global true/false — remembers state between loops",
+        topLevel: true, indent: 0
+      },
+      {
+        id: "var_set", icon: "✏️",
+        label: "set [name] = [val]",
+        params: [
+          { key:"name", type:"text", default:"myNumber", width:80 },
+          { key:"val",  type:"text", default:"0",        width:60 }
+        ],
+        code: p => `  ${p.name} = ${p.val};`,
+        comment: "change a variable's value",
+        indent: 1
+      },
+      {
+        id: "var_increment", icon: "➕",
+        label: "add [val] to [name]",
+        params: [
+          { key:"val",  type:"text", default:"1",        width:36 },
+          { key:"name", type:"text", default:"counter",  width:80 }
+        ],
+        code: p => `  ${p.name} = ${p.name} + ${p.val};`,
+        comment: "increase a variable — e.g. count button presses",
+        indent: 1
+      },
+      {
+        id: "var_if_equals", icon: "🟰",
+        label: "IF [name] == [val]:",
+        params: [
+          { key:"name", type:"text", default:"counter", width:80 },
+          { key:"val",  type:"text", default:"5",       width:36 }
+        ],
+        code: p => `  if (${p.name} == ${p.val}) {`,
+        comment: "check if a variable equals a value",
+        indent: 1
+      },
+      {
+        id: "var_if_gt", icon: "📈",
+        label: "IF [name] > [val]:",
+        params: [
+          { key:"name", type:"text", default:"reading", width:80 },
+          { key:"val",  type:"text", default:"400",     width:40 }
+        ],
+        code: p => `  if (${p.name} > ${p.val}) {`,
+        comment: "check if a variable is greater than a value",
+        indent: 1
+      },
+      {
+        id: "var_if_lt", icon: "📉",
+        label: "IF [name] < [val]:",
+        params: [
+          { key:"name", type:"text", default:"reading", width:80 },
+          { key:"val",  type:"text", default:"400",     width:40 }
+        ],
+        code: p => `  if (${p.name} < ${p.val}) {`,
+        comment: "check if a variable is less than a value",
+        indent: 1
+      },
+      {
+        id: "var_print", icon: "🖨️",
+        label: "print [name] to monitor",
+        params: [{ key:"name", type:"text", default:"counter", width:90 }],
+        code: p => `  Serial.println(${p.name});`,
+        comment: "show a variable's current value on screen",
+        indent: 1
+      },
+    ]
+  },
+];
+
+// ═══════════════════════════════════════════════════════════
+//  STATE
+// ═══════════════════════════════════════════════════════════
+let program = [];
+let nextId = 1;
+let currentDragData = null;
+let isDragging = false;
+let ghostEl = null;
+
+function findBlock(id) {
+  for (const cat of CATEGORIES) {
+    const b = cat.blocks.find(b => b.id === id);
+    if (b) return { def: b, color: cat.color };
+  }
+  return null;
+}
+
+function makeInst(def, color) {
+  const params = {};
+  (def.params || []).forEach(p => params[p.key] = p.default);
+  return { blockId: def.id, params, uid: nextId++, color };
+}
+
+// ═══════════════════════════════════════════════════════════
+//  PALETTE
+// ═══════════════════════════════════════════════════════════
+function renderPalette() {
+  const el = document.getElementById('palette');
+  el.innerHTML = '';
+  CATEGORIES.forEach(cat => {
+    const lbl = document.createElement('div');
+    lbl.className = 'cat-label';
+    lbl.textContent = cat.label;
+    el.appendChild(lbl);
+    cat.blocks.forEach(def => {
+      const div = document.createElement('div');
+      div.className = 'palette-block';
+      div.style.background = cat.color;
+      div.title = def.comment || '';
+      div.innerHTML = `<span class="block-icon">${def.icon}</span><span class="block-text">${def.label.replace(/\[[\w]+\]/g, '___')}</span>`;
+      div.addEventListener('mousedown',  e => beginDrag(e, { type:'palette', def, color: cat.color }));
+      div.addEventListener('touchstart', e => beginDrag(e, { type:'palette', def, color: cat.color }), { passive: true });
+      el.appendChild(div);
+    });
+  });
+}
+
+// ═══════════════════════════════════════════════════════════
+//  CANVAS
+// ═══════════════════════════════════════════════════════════
+function renderCanvas() {
+  const canvas = document.getElementById('canvas');
+  document.getElementById('canvas-empty').style.display = program.length === 0 ? 'flex' : 'none';
+  Array.from(canvas.querySelectorAll('.canvas-block,.drop-zone')).forEach(e => e.remove());
+
+  canvas.appendChild(makeDropZone(0));
+  program.forEach((inst, i) => {
+    canvas.appendChild(makeCanvasBlock(inst, i));
+    canvas.appendChild(makeDropZone(i + 1));
+  });
+  renderCode();
+}
+
+function makeCanvasBlock(inst, index) {
+  const r = findBlock(inst.blockId);
+  if (!r) return document.createElement('div');
+  const { def, color } = r;
+
+  const indentLevel = def.indent || 0;
+  const div = document.createElement('div');
+  div.className = `canvas-block${indentLevel === 1 ? ' indent-1' : indentLevel >= 2 ? ' indent-2' : ''}`;
+  div.style.background = inst.color || color;
+  div.dataset.index = index;
+
+  // Icon
+  const icon = document.createElement('span');
+  icon.className = 'block-icon';
+  icon.textContent = def.icon;
+  div.appendChild(icon);
+
+  // Label with inputs
+  const lbl = document.createElement('span');
+  lbl.className = 'block-label';
+  lbl.appendChild(buildLabel(def, inst));
+  div.appendChild(lbl);
+
+  // Actions
+  const acts = document.createElement('div');
+  acts.className = 'block-actions';
+  [['↑','Move up', () => move(index,-1)],
+   ['↓','Move down', () => move(index,1)],
+   ['✕','Remove', () => remove(index)]
+  ].forEach(([txt, title, fn]) => {
+    const b = document.createElement('button');
+    b.className = 'block-action-btn';
+    b.textContent = txt; b.title = title;
+    b.onclick = e => { e.stopPropagation(); fn(); };
+    acts.appendChild(b);
+  });
+  div.appendChild(acts);
+
+  div.addEventListener('mousedown', e => {
+    if (['INPUT','SELECT','BUTTON'].includes(e.target.tagName)) return;
+    beginDrag(e, { type:'canvas', index, color: inst.color || color, label: def.icon + ' ' + def.label });
+  });
+  div.addEventListener('touchstart', e => {
+    if (['INPUT','SELECT','BUTTON'].includes(e.target.tagName)) return;
+    beginDrag(e, { type:'canvas', index, color: inst.color || color, label: def.icon + ' ' + def.label });
+  }, { passive: true });
+
+  return div;
+}
+
+function buildLabel(def, inst) {
+  const frag = document.createDocumentFragment();
+  if (!def.params || def.params.length === 0) {
+    frag.appendChild(document.createTextNode(def.label));
+    return frag;
+  }
+  // Replace [key] with input
+  let parts = [def.label];
+  def.params.forEach(param => {
+    const next = [];
+    parts.forEach(part => {
+      if (typeof part !== 'string') { next.push(part); return; }
+      const ph = `[${param.key}]`;
+      const idx = part.indexOf(ph);
+      if (idx === -1) { next.push(part); return; }
+      if (idx > 0) next.push(part.slice(0, idx));
+      let inp;
+      if (param.type === 'select' && param.options) {
+        inp = document.createElement('select');
+        inp.className = 'block-select';
+        param.options.forEach(opt => {
+          const o = document.createElement('option');
+          o.value = opt; o.textContent = opt;
+          if (opt === (inst.params[param.key] ?? param.default)) o.selected = true;
+          inp.appendChild(o);
+        });
+        inp.onchange = e => { inst.params[param.key] = e.target.value; renderCode(); };
+      } else {
+        inp = document.createElement('input');
+        inp.className = 'block-input';
+        inp.style.width = (param.width || 50) + 'px';
+        inp.value = inst.params[param.key] ?? param.default;
+        inp.oninput = e => { inst.params[param.key] = e.target.value; renderCode(); };
+      }
+      next.push(inp);
+      if (idx + ph.length < part.length) next.push(part.slice(idx + ph.length));
+    });
+    parts = next;
+  });
+  parts.forEach(p => {
+    if (typeof p === 'string') frag.appendChild(document.createTextNode(p));
+    else frag.appendChild(p);
+  });
+  return frag;
+}
+
+function makeDropZone(idx) {
+  const dz = document.createElement('div');
+  dz.className = 'drop-zone';
+  dz.dataset.dropIndex = idx;
+  dz.addEventListener('dragover',  e => { e.preventDefault(); dz.classList.add('over'); });
+  dz.addEventListener('dragleave', () => dz.classList.remove('over'));
+  dz.addEventListener('drop',      e => { e.preventDefault(); dz.classList.remove('over'); drop(idx); });
+  return dz;
+}
+
+// ═══════════════════════════════════════════════════════════
+//  DRAG ENGINE (mouse + touch)
+// ═══════════════════════════════════════════════════════════
+function beginDrag(e, data) {
+  currentDragData = data;
+  isDragging = true;
+  ghostEl = document.getElementById('drag-ghost');
+  const label = data.type === 'palette'
+    ? data.def.icon + ' ' + data.def.label.replace(/\[[\w]+\]/g, '___')
+    : (data.label || '');
+  ghostEl.textContent = label;
+  ghostEl.style.background = data.color;
+  ghostEl.style.display = 'block';
+  moveGhost(e);
+  document.addEventListener('mousemove', onMove);
+  document.addEventListener('mouseup',   onEnd);
+  document.addEventListener('touchmove', onMove, { passive: true });
+  document.addEventListener('touchend',  onEnd);
+}
+
+function moveGhost(e) {
+  const x = e.touches ? e.touches[0].clientX : e.clientX;
+  const y = e.touches ? e.touches[0].clientY : e.clientY;
+  ghostEl.style.left = (x + 14) + 'px';
+  ghostEl.style.top  = (y - 18) + 'px';
+  // Highlight nearest drop zone
+  const zones = document.querySelectorAll('.drop-zone');
+  let best = null, bestD = Infinity;
+  zones.forEach(z => {
+    const r = z.getBoundingClientRect();
+    const d = Math.abs(r.top + r.height/2 - y);
+    if (d < bestD) { bestD = d; best = z; }
+  });
+  zones.forEach(z => z.classList.remove('over'));
+  if (best && bestD < 70) best.classList.add('over');
+}
+
+function onMove(e) { if (isDragging) moveGhost(e); }
+
+function onEnd(e) {
+  if (!isDragging) return;
+  isDragging = false;
+  ghostEl.style.display = 'none';
+  document.removeEventListener('mousemove', onMove);
+  document.removeEventListener('mouseup',   onEnd);
+  document.removeEventListener('touchmove', onMove);
+  document.removeEventListener('touchend',  onEnd);
+  const active = document.querySelector('.drop-zone.over');
+  if (active) { drop(parseInt(active.dataset.dropIndex)); }
+  document.querySelectorAll('.drop-zone').forEach(z => z.classList.remove('over'));
+  currentDragData = null;
+}
+
+function drop(idx) {
+  if (!currentDragData) return;
+  if (currentDragData.type === 'palette') {
+    const inst = makeInst(currentDragData.def, currentDragData.color);
+    program.splice(idx, 0, inst);
+  } else {
+    const from = currentDragData.index;
+    const [item] = program.splice(from, 1);
+    const at = idx > from ? idx - 1 : idx;
+    program.splice(at, 0, item);
+  }
+  renderCanvas();
+}
+
+function remove(i) { program.splice(i,1); renderCanvas(); }
+function move(i, d) {
+  const j = i + d;
+  if (j < 0 || j >= program.length) return;
+  [program[i], program[j]] = [program[j], program[i]];
+  renderCanvas();
+}
+function clearCanvas() {
+  if (!program.length) return;
+  if (confirm('Clear all blocks?')) { program = []; renderCanvas(); }
+}
+
+// ═══════════════════════════════════════════════════════════
+//  CODE GENERATION
+// ═══════════════════════════════════════════════════════════
+function getLines() {
+  return program.map(inst => {
+    const r = findBlock(inst.blockId);
+    if (!r) return '';
+    return r.def.code(inst.params);
+  });
+}
+
+function renderCode() {
+  const el = document.getElementById('code-output');
+  if (!program.length) {
+    el.innerHTML = '<span class="c-cm">// Drag blocks to the canvas\n// to generate code here!</span>';
+    return;
+  }
+  const lines = getLines();
+  el.innerHTML = lines.map(l => hilite(l)).join('\n');
+}
+
+function hilite(line) {
+  if (!line.trim()) return '';
+  let s = line
+    .replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+  // preprocessor
+  s = s.replace(/(#\w+\s*&lt;[^&]*&gt;|#\w+\s*"[^"]*"|#\w+)/g, '<span class="c-pp">$1</span>');
+  // strings first
+  s = s.replace(/"([^"]*)"/g, '<span class="c-str">"$1"</span>');
+  // keywords
+  s = s.replace(/\b(void|int|long|bool|const|if|else|return|true|false)\b/g, '<span class="c-kw">$1</span>');
+  // known functions
+  s = s.replace(/\b(setup|loop|pinMode|digitalWrite|digitalRead|analogRead|delay|millis|tone|noTone|Serial|begin|println|print|attach|write)\b/g, '<span class="c-fn">$1</span>');
+  // constants
+  s = s.replace(/\b(HIGH|LOW|OUTPUT|INPUT|INPUT_PULLUP)\b/g, '<span class="c-num">$1</span>');
+  // numbers
+  s = s.replace(/\b(\d+)\b/g, '<span class="c-num">$1</span>');
+  // comments
+  s = s.replace(/(\/\/.*)/g, '<span class="c-cm">$1</span>');
+  return s;
+}
+
+function getPlainCode() {
+  if (!program.length) return '// No blocks added yet.';
+  return getLines().join('\n');
+}
+
+// ═══════════════════════════════════════════════════════════
+//  EXAMPLES
+// ═══════════════════════════════════════════════════════════
+function loadExample(type) {
+  program = [];
+  if (type === 'tripwire') {
+    const add = (id, overrides) => {
+      const r = findBlock(id);
+      if (!r) return;
+      const inst = makeInst(r.def, r.color);
+      if (overrides) Object.assign(inst.params, overrides);
+      program.push(inst);
+    };
+    add('setup_open');
+    add('pin_output',   { pin:'13' });
+    add('pin_output',   { pin:'8'  });
+    add('serial_begin');
+    add('close_brace');
+    add('loop_open');
+    add('analog_read',  { pin:'A0' });
+    add('serial_val');
+    add('if_dark',      { pin:'A0', val:'400' });
+    add('digital_high', { pin:'13' });
+    add('tone_play',    { pin:'8', hz:'2000', ms:'400' });
+    add('delay_ms',     { ms:'450' });
+    add('digital_low',  { pin:'13' });
+    add('end_if');
+    add('delay_ms',     { ms:'50' });
+    add('close_brace');
+    showToast('💡 Laser Tripwire example loaded!');
+  } else if (type === 'lockbox') {
+    const add = (id, overrides) => {
+      const r = findBlock(id);
+      if (!r) return;
+      const inst = makeInst(r.def, r.color);
+      if (overrides) Object.assign(inst.params, overrides);
+      program.push(inst);
+    };
+    add('include_servo');
+    add('servo_declare', { name:'lockServo' });
+    add('setup_open');
+    add('pin_input',    { pin:'2'  });
+    add('pin_output',   { pin:'10' });
+    add('pin_output',   { pin:'11' });
+    add('pin_output',   { pin:'9'  });
+    add('serial_begin');
+    add('servo_attach', { name:'lockServo', pin:'6' });
+    add('close_brace');
+    add('loop_open');
+    add('if_button',    { pin:'2' });
+    add('serial_print', { text:'Button pressed!' });
+    add('digital_high', { pin:'10' });
+    add('tone_play',    { pin:'9', hz:'784', ms:'300' });
+    add('servo_write',  { name:'lockServo', deg:'90' });
+    add('delay_ms',     { ms:'3000' });
+    add('digital_low',  { pin:'10' });
+    add('servo_write',  { name:'lockServo', deg:'0' });
+    add('end_if');
+    add('delay_ms',     { ms:'20' });
+    add('close_brace');
+    showToast('🔒 Lock Box example loaded!');
+  }
+  renderCanvas();
+}
+
+// ═══════════════════════════════════════════════════════════
+//  SHARE / COPY
+// ═══════════════════════════════════════════════════════════
+function serialize() {
+  return btoa(unescape(encodeURIComponent(
+    JSON.stringify(program.map(i => ({ b: i.blockId, p: i.params, c: i.color })))
+  )));
+}
+
+function deserialize(str) {
+  try {
+    return JSON.parse(decodeURIComponent(escape(atob(str))))
+      .map(d => ({ blockId: d.b, params: d.p, color: d.c, uid: nextId++ }));
+  } catch { return []; }
+}
+
+function openShare() {
+  const url = location.href.split('?')[0] + '?p=' + serialize();
+  document.getElementById('share-url').value = url;
+  document.getElementById('modal').classList.add('open');
+}
+function closeModal() { document.getElementById('modal').classList.remove('open'); }
+function copyShareUrl() {
+  navigator.clipboard.writeText(document.getElementById('share-url').value)
+    .then(() => showToast('Link copied!'));
+  closeModal();
+}
+function copyCode() {
+  navigator.clipboard.writeText(getPlainCode())
+    .then(() => showToast('C++ copied to clipboard!'));
+}
+function showToast(msg) {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.classList.add('show');
+  setTimeout(() => t.classList.remove('show'), 2200);
+}
+
+// ═══════════════════════════════════════════════════════════
+//  INIT
+// ═══════════════════════════════════════════════════════════
+function init() {
+  renderPalette();
+  const params = new URLSearchParams(location.search);
+  const p = params.get('p');
+  if (p) { program = deserialize(p); }
+  renderCanvas();
+}
+
+init();
+</script>
+</body>
+</html>
